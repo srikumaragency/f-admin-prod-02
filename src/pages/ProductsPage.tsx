@@ -977,54 +977,15 @@ export const ProductsPage = () => {
                           <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-4 mb-3 gap-2 sm:gap-0">
                             <div className="flex items-center space-x-2">
                               {(() => {
-                                // Use new pricing system with exact values
-                                const sellingPrice = (() => {
-                                  if (
-                                    product.basePrice &&
-                                    product.profitMarginPercentage
-                                  ) {
-                                    const basePrice = Number(product.basePrice);
-                                    const profitMarginPercentage = Number(
-                                      product.profitMarginPercentage
-                                    );
-                                    return (
-                                      basePrice *
-                                      (1 + profitMarginPercentage / 100)
-                                    );
-                                  }
-                                  return (
-                                    product.profitMarginPrice ||
-                                    product.offerPrice ||
-                                    product.price
-                                  );
-                                })();
+                                // Use exact database values (no recalculation)
+                                const sellingPrice =
+                                  product.profitMarginPrice ||
+                                  product.offerPrice ||
+                                  product.price;
 
-                                const originalPrice = (() => {
-                                  if (
-                                    product.basePrice &&
-                                    product.profitMarginPercentage &&
-                                    product.discountPercentage
-                                  ) {
-                                    const basePrice = Number(product.basePrice);
-                                    const profitMarginPercentage = Number(
-                                      product.profitMarginPercentage
-                                    );
-                                    const discountPercentage = Number(
-                                      product.discountPercentage
-                                    );
-                                    const profitMarginPrice =
-                                      basePrice *
-                                      (1 + profitMarginPercentage / 100);
-                                    return (
-                                      profitMarginPrice /
-                                      (1 - discountPercentage / 100)
-                                    );
-                                  }
-                                  return (
-                                    product.calculatedOriginalPrice ||
-                                    product.price
-                                  );
-                                })();
+                                const originalPrice =
+                                  product.calculatedOriginalPrice ||
+                                  product.price;
 
                                 const discountPercentage =
                                   product.discountPercentage

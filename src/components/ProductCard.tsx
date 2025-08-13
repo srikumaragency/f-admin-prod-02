@@ -43,37 +43,13 @@ export const ProductCard = ({
     : 0;
 
   // Get the actual selling price (what customer pays) - Use EXACT database values
-  // If basePrice exists and profitMarginPrice looks like a calculated value, recalculate properly
-  const sellingPrice = (() => {
-    if (product.basePrice && product.profitMarginPercentage) {
-      // Recalculate from exact base price to avoid floating point errors
-      const basePrice = Number(product.basePrice);
-      const profitMarginPercentage = Number(product.profitMarginPercentage);
-      const calculatedSellingPrice =
-        basePrice * (1 + profitMarginPercentage / 100);
-      return calculatedSellingPrice;
-    }
-    return product.profitMarginPrice || product.offerPrice || product.price;
-  })();
+  // Always use the exact profitMarginPrice from database (no recalculation)
+  const sellingPrice =
+    product.profitMarginPrice || product.offerPrice || product.price;
 
   // Get the display original price (crossed out price) - Use EXACT database values
-  const originalPrice = (() => {
-    if (
-      product.basePrice &&
-      product.profitMarginPercentage &&
-      product.discountPercentage
-    ) {
-      // Recalculate from exact values to avoid floating point errors
-      const basePrice = Number(product.basePrice);
-      const profitMarginPercentage = Number(product.profitMarginPercentage);
-      const discountPercentage = Number(product.discountPercentage);
-      const profitMarginPrice = basePrice * (1 + profitMarginPercentage / 100);
-      const calculatedOriginalPrice =
-        profitMarginPrice / (1 - discountPercentage / 100);
-      return calculatedOriginalPrice;
-    }
-    return product.calculatedOriginalPrice || product.price;
-  })();
+  // Always use the exact calculatedOriginalPrice from database (no recalculation)
+  const originalPrice = product.calculatedOriginalPrice || product.price;
 
   const handleViewProduct = () => {
     const slug = createProductSlug(product.name, product._id);
