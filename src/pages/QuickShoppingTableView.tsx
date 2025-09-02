@@ -62,16 +62,30 @@ export const QuickShoppingTableView: React.FC = () => {
       const viewCategories: ViewCategory[] = savedOrder
         .sort((a, b) => a.serialNumber - b.serialNumber)
         .map((savedCat) => {
+          // Resolve category id (string or populated object). Skip if missing.
+          const categoryId =
+            typeof savedCat.categoryId === "string"
+              ? savedCat.categoryId
+              : savedCat.categoryId?._id;
+          if (!categoryId) return null;
+
           const originalCategory = categoriesWithProducts.find(
-            (cat) => cat._id === savedCat.categoryId
+            (cat) => cat._id === categoryId
           );
           if (!originalCategory) return null;
 
           const orderedProducts = savedCat.products
             .sort((a, b) => a.serialNumber - b.serialNumber)
             .map((savedProduct) => {
+              // Resolve product id (string or populated object). Skip if missing.
+              const productId =
+                typeof savedProduct.productId === "string"
+                  ? savedProduct.productId
+                  : savedProduct.productId?._id;
+              if (!productId) return null;
+
               const originalProduct = originalCategory.products.find(
-                (p) => p._id === savedProduct.productId
+                (p) => p._id === productId
               );
               return originalProduct
                 ? {

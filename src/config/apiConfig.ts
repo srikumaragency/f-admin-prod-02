@@ -9,7 +9,7 @@ const API_CONFIGS = {
   },
   production: {
     ADMIN_API: "https://b-admin-prod-02.onrender.com",
-    CUSTOMER_API: "https://b-customer-prod.onrender.com",
+    CUSTOMER_API: "https://b-customer2-prod.onrender.com",
   },
 };
 
