@@ -383,11 +383,37 @@ const OrdersPageNew: React.FC = () => {
         `Approve payment for Order #${order.orderId}?\n\nThis will mark the payment as 'paid' and automatically change the order status to 'confirmed'.`
       )
     ) {
-      updatePaymentMutation.mutate({
-        orderId: order.orderId,
-        paymentStatus: "paid",
-        adminNotes: "Payment approved after screenshot review",
-      });
+      updatePaymentMutation.mutate(
+        {
+          orderId: order.orderId,
+          paymentStatus: "paid",
+          adminNotes: "Payment approved after screenshot review",
+        },
+        {
+          onSuccess: async (data: any) => {
+            try {
+              setTimeout(async () => {
+                await handleDownloadInvoice(
+                  {
+                    ...order,
+                    invoice: {
+                      invoiceNumber:
+                        data?.data?.invoice?.invoiceNumber ||
+                        order.invoice?.invoiceNumber,
+                    },
+                  } as any,
+                  "download"
+                );
+              }, 500);
+            } catch (err) {
+              console.error(
+                "Auto-download invoice (quick approve) failed",
+                err
+              );
+            }
+          },
+        }
+      );
     }
   };
 
@@ -421,14 +447,71 @@ const OrdersPageNew: React.FC = () => {
     }
   };
 
-  const handleUpdatePayment = () => {
+  const handleUpdatePayment = async () => {
     if (!selectedOrder) return;
 
-    updatePaymentMutation.mutate({
-      orderId: selectedOrder.orderId,
-      paymentStatus: editPaymentStatus,
-      adminNotes: editAdminNotes,
-    });
+    // Enforce notes if marking as paid without screenshot
+    if (
+      editPaymentStatus === "paid" &&
+      !selectedOrder.paymentDetails?.paymentScreenshot &&
+      !editAdminNotes.trim()
+    ) {
+      toast.error(
+        "Admin notes are required if marking as paid without a payment screenshot"
+      );
+      return;
+    }
+
+    updatePaymentMutation.mutate(
+      {
+        orderId: selectedOrder.orderId,
+        paymentStatus: editPaymentStatus,
+        adminNotes: editAdminNotes,
+      },
+      {
+        onSuccess: async (_data: any) => {
+          // If just marked as paid, auto-download invoice
+          if (editPaymentStatus === "paid") {
+            try {
+              // Give backend a moment to persist invoice metadata
+              setTimeout(async () => {
+                // Try direct download; if invoice not ready yet, trigger generation and then download
+                try {
+                  await handleDownloadInvoice(
+                    {
+                      ...selectedOrder,
+                      invoice: {
+                        invoiceNumber:
+                          _data?.data?.invoice?.invoiceNumber ||
+                          selectedOrder.invoice?.invoiceNumber,
+                      },
+                    } as any,
+                    "download"
+                  );
+                } catch {
+                  await generateInvoiceMutation.mutateAsync(
+                    selectedOrder.orderId
+                  );
+                  await handleDownloadInvoice(
+                    {
+                      ...selectedOrder,
+                      invoice: {
+                        invoiceNumber:
+                          _data?.data?.invoice?.invoiceNumber ||
+                          selectedOrder.invoice?.invoiceNumber,
+                      },
+                    } as any,
+                    "download"
+                  );
+                }
+              }, 600);
+            } catch (err) {
+              console.error("Auto-download invoice failed", err);
+            }
+          }
+        },
+      }
+    );
   };
 
   const handleGenerateInvoice = (order: Order) => {
@@ -437,6 +520,35 @@ const OrdersPageNew: React.FC = () => {
       return;
     }
     generateInvoiceMutation.mutate(order.orderId);
+  };
+
+  const handleDownloadEstimate = async (order: Order) => {
+    try {
+      const token = localStorage.getItem("admin_token");
+      if (!token) {
+        toast.error("Authentication required. Please login again.");
+        return;
+      }
+      const response = await api.get(`/orders/${order.orderId}/estimate`, {
+        responseType: "blob",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const blob = new Blob([response.data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `estimate-${order.orderId}.pdf`;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      toast.success("Estimate download started");
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.message || "Failed to download estimate"
+      );
+    }
   };
 
   const handleViewInvoice = async (order: Order) => {
@@ -769,7 +881,10 @@ const OrdersPageNew: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {orders.map((order) => (
+              {orders.map((order) => {
+                // Debug log for payment status
+                console.log(`📋 Order ${order.orderId}: Payment Status = "${order.paymentStatus}"`);
+                return (
                 <tr
                   key={order._id}
                   className="hover:bg-gray-50 dark:hover:bg-gray-700"
@@ -875,7 +990,21 @@ const OrdersPageNew: React.FC = () => {
                         <Edit className="h-4 w-4" />
                       </button>
 
-                      {/* Invoice Actions */}
+                      {/* Estimate Actions (for unpaid orders) */}
+                      {order.paymentStatus !== "paid" && (
+                        <button
+                          onClick={() => {
+                            console.log(`🎯 Downloading estimate for order: ${order.orderId}, Payment Status: ${order.paymentStatus}`);
+                            handleDownloadEstimate(order);
+                          }}
+                          className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                          title="Download Estimate PDF"
+                        >
+                          <FileText className="h-4 w-4" />
+                        </button>
+                      )}
+
+                      {/* Invoice Actions (for paid orders) */}
                       {order.paymentStatus === "paid" && (
                         <>
                           {order.invoice?.invoiceNumber ? (

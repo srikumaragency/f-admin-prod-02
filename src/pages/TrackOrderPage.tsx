@@ -180,6 +180,51 @@ const TrackOrderPage: React.FC = () => {
     }
   };
 
+  const handleDownloadEstimate = async () => {
+    try {
+      toast.info("Downloading estimate...");
+      const response = await api.get(
+        `/orders/${orderId}/estimate?phone=${phoneNumber}`,
+        {
+          responseType: "blob",
+        }
+      );
+
+      // Create blob and download
+      const pdfBlob = new Blob([response.data], { type: "application/pdf" });
+      const pdfUrl = window.URL.createObjectURL(pdfBlob);
+
+      const a = document.createElement("a");
+      a.href = pdfUrl;
+      a.download = `estimate-${orderData?.data.orderId}.pdf`;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      // Clean up the object URL
+      window.URL.revokeObjectURL(pdfUrl);
+      toast.success("Estimate download started");
+    } catch (error: any) {
+      console.error("Error downloading estimate:", error);
+
+      // Show user-friendly error message
+      if (error.response?.status === 404) {
+        toast.error(
+          "Order not found or you don't have permission to download this estimate."
+        );
+      } else if (error.response?.status === 400) {
+        toast.error(
+          "This order is already paid. Please download the invoice instead of the estimate."
+        );
+      } else {
+        toast.error(
+          error.response?.data?.message || "Failed to download estimate"
+        );
+      }
+    }
+  };
+
   const getPaymentStatusColor = (status: string) => {
     switch (status) {
       case "paid":
@@ -239,33 +284,56 @@ const TrackOrderPage: React.FC = () => {
       case "confirmed":
         return <CheckCircle className="h-5 w-5 text-indigo-600" />;
       case "placed":
-        return <Clock className="h-5 w-5" style={{ color: colors.text.secondary }} />;
+        return (
+          <Clock className="h-5 w-5" style={{ color: colors.text.secondary }} />
+        );
       case "cancelled":
         return <AlertCircle className="h-5 w-5 text-red-600" />;
       default:
-        return <Package className="h-5 w-5" style={{ color: colors.text.secondary }} />;
+        return (
+          <Package
+            className="h-5 w-5"
+            style={{ color: colors.text.secondary }}
+          />
+        );
     }
   };
 
   return (
-    <div className="min-h-screen  dark:bg-gray-900 py-8" style={{ backgroundColor: colors.background.secondary }}>
+    <div
+      className="min-h-screen  dark:bg-gray-900 py-8"
+      style={{ backgroundColor: colors.background.secondary }}
+    >
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold  dark:text-white mb-2" style={{ color: colors.text.primary }}>
+          <h1
+            className="text-3xl font-bold  dark:text-white mb-2"
+            style={{ color: colors.text.primary }}
+          >
             Track Your Order
           </h1>
-          <p className="dark:text-gray-400" style={{ color: colors.text.secondary }}>
+          <p
+            className="dark:text-gray-400"
+            style={{ color: colors.text.secondary }}
+          >
             Enter your order details to track the status and view invoice
           </p>
         </div>
 
         {/* Tracking Form */}
         {showTrackingForm && (
-          <div className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6 mb-8" style={{ borderColor: colors.border.primary }} style={{ backgroundColor: colors.background.primary }}>
+          <div
+            className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6 mb-8"
+            style={{ borderColor: colors.border.primary }}
+            style={{ backgroundColor: colors.background.primary }}
+          >
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium  dark:text-gray-300 mb-2" style={{ color: colors.text.secondary }}>
+                <label
+                  className="block text-sm font-medium  dark:text-gray-300 mb-2"
+                  style={{ color: colors.text.secondary }}
+                >
                   Order ID *
                 </label>
                 <input
@@ -273,12 +341,21 @@ const TrackOrderPage: React.FC = () => {
                   value={orderId}
                   onChange={(e) => setOrderId(e.target.value.toUpperCase())}
                   placeholder="Enter your Order ID (e.g., ORD17023456789123)"
-                  className="w-full px-4 py-3 border  dark:border-gray-600 rounded-lg focus:ring-2  focus:border-transparent  dark:bg-gray-700  dark:text-white" focus:style={{ boxShadow: `0 0 0 3px ${colors.focus.ring}40` }} style={{ borderColor: colors.border.secondary }} style={{ color: colors.text.primary }} style={{ backgroundColor: colors.background.primary }}
+                  className="w-full px-4 py-3 border  dark:border-gray-600 rounded-lg focus:ring-2  focus:border-transparent  dark:bg-gray-700  dark:text-white"
+                  focus:style={{
+                    boxShadow: `0 0 0 3px ${colors.focus.ring}40`,
+                  }}
+                  style={{ borderColor: colors.border.secondary }}
+                  style={{ color: colors.text.primary }}
+                  style={{ backgroundColor: colors.background.primary }}
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium  dark:text-gray-300 mb-2" style={{ color: colors.text.secondary }}>
+                <label
+                  className="block text-sm font-medium  dark:text-gray-300 mb-2"
+                  style={{ color: colors.text.secondary }}
+                >
                   Phone Number *
                 </label>
                 <input
@@ -286,14 +363,21 @@ const TrackOrderPage: React.FC = () => {
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="Enter your registered phone number"
-                  className="w-full px-4 py-3 border  dark:border-gray-600 rounded-lg focus:ring-2  focus:border-transparent  dark:bg-gray-700  dark:text-white" focus:style={{ boxShadow: `0 0 0 3px ${colors.focus.ring}40` }} style={{ borderColor: colors.border.secondary }} style={{ color: colors.text.primary }} style={{ backgroundColor: colors.background.primary }}
+                  className="w-full px-4 py-3 border  dark:border-gray-600 rounded-lg focus:ring-2  focus:border-transparent  dark:bg-gray-700  dark:text-white"
+                  focus:style={{
+                    boxShadow: `0 0 0 3px ${colors.focus.ring}40`,
+                  }}
+                  style={{ borderColor: colors.border.secondary }}
+                  style={{ color: colors.text.primary }}
+                  style={{ backgroundColor: colors.background.primary }}
                 />
               </div>
 
               <button
                 onClick={handleTrackOrder}
                 disabled={isLoading}
-                className="w-full px-6 py-3 bg-blue-600  rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center" style={{ color: colors.text.inverse }}
+                className="w-full px-6 py-3 bg-blue-600  rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                style={{ color: colors.text.inverse }}
               >
                 {isLoading ? (
                   <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
@@ -310,7 +394,10 @@ const TrackOrderPage: React.FC = () => {
         {isLoading && !showTrackingForm && (
           <div className="flex items-center justify-center py-12">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <span className="ml-2  dark:text-gray-400" style={{ color: colors.text.secondary }}>
+            <span
+              className="ml-2  dark:text-gray-400"
+              style={{ color: colors.text.secondary }}
+            >
               Loading order details...
             </span>
           </div>
@@ -328,7 +415,8 @@ const TrackOrderPage: React.FC = () => {
             </div>
             <button
               onClick={() => setShowTrackingForm(true)}
-              className="mt-4 px-4 py-2 bg-red-600  rounded-lg hover:bg-red-700" style={{ color: colors.text.inverse }}
+              className="mt-4 px-4 py-2 bg-red-600  rounded-lg hover:bg-red-700"
+              style={{ color: colors.text.inverse }}
             >
               Try Again
             </button>
@@ -339,9 +427,16 @@ const TrackOrderPage: React.FC = () => {
         {orderData && !isLoading && !error && (
           <div className="space-y-6">
             {/* Order Status Card */}
-            <div className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6" style={{ borderColor: colors.border.primary }} style={{ backgroundColor: colors.background.primary }}>
+            <div
+              className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6"
+              style={{ borderColor: colors.border.primary }}
+              style={{ backgroundColor: colors.background.primary }}
+            >
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold  dark:text-white" style={{ color: colors.text.primary }}>
+                <h2
+                  className="text-xl font-bold  dark:text-white"
+                  style={{ color: colors.text.primary }}
+                >
                   Order #{orderData.data.orderId}
                 </h2>
                 <button
@@ -356,7 +451,10 @@ const TrackOrderPage: React.FC = () => {
                 <div className="flex items-center">
                   {getOrderStatusIcon(orderData.data.orderStatus)}
                   <div className="ml-3">
-                    <p className="text-sm  dark:text-gray-400" style={{ color: colors.text.muted }}>
+                    <p
+                      className="text-sm  dark:text-gray-400"
+                      style={{ color: colors.text.muted }}
+                    >
                       Order Status
                     </p>
                     <p
@@ -372,7 +470,10 @@ const TrackOrderPage: React.FC = () => {
                 <div className="flex items-center">
                   <DollarSign className="h-5 w-5 text-green-600" />
                   <div className="ml-3">
-                    <p className="text-sm  dark:text-gray-400" style={{ color: colors.text.muted }}>
+                    <p
+                      className="text-sm  dark:text-gray-400"
+                      style={{ color: colors.text.muted }}
+                    >
                       Payment Status
                     </p>
                     <p
@@ -388,10 +489,16 @@ const TrackOrderPage: React.FC = () => {
                 <div className="flex items-center">
                   <Calendar className="h-5 w-5 text-blue-600" />
                   <div className="ml-3">
-                    <p className="text-sm  dark:text-gray-400" style={{ color: colors.text.muted }}>
+                    <p
+                      className="text-sm  dark:text-gray-400"
+                      style={{ color: colors.text.muted }}
+                    >
                       Order Date
                     </p>
-                    <p className="font-medium  dark:text-white" style={{ color: colors.text.primary }}>
+                    <p
+                      className="font-medium  dark:text-white"
+                      style={{ color: colors.text.primary }}
+                    >
                       {formatDate(orderData.data.createdAt)}
                     </p>
                   </div>
@@ -403,38 +510,63 @@ const TrackOrderPage: React.FC = () => {
             {orderData.data.trackingInfo &&
               (orderData.data.trackingInfo.trackingNumber ||
                 orderData.data.trackingInfo.courierPartner) && (
-                <div className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6" style={{ borderColor: colors.border.primary }} style={{ backgroundColor: colors.background.primary }}>
-                  <h3 className="text-lg font-semibold  dark:text-white mb-4 flex items-center" style={{ color: colors.text.primary }}>
+                <div
+                  className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6"
+                  style={{ borderColor: colors.border.primary }}
+                  style={{ backgroundColor: colors.background.primary }}
+                >
+                  <h3
+                    className="text-lg font-semibold  dark:text-white mb-4 flex items-center"
+                    style={{ color: colors.text.primary }}
+                  >
                     <Truck className="h-5 w-5 mr-2" />
                     Shipping Information
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {orderData.data.trackingInfo.trackingNumber && (
                       <div>
-                        <p className="text-sm  dark:text-gray-400" style={{ color: colors.text.muted }}>
+                        <p
+                          className="text-sm  dark:text-gray-400"
+                          style={{ color: colors.text.muted }}
+                        >
                           Tracking Number
                         </p>
-                        <p className="font-medium  dark:text-white" style={{ color: colors.text.primary }}>
+                        <p
+                          className="font-medium  dark:text-white"
+                          style={{ color: colors.text.primary }}
+                        >
                           {orderData.data.trackingInfo.trackingNumber}
                         </p>
                       </div>
                     )}
                     {orderData.data.trackingInfo.courierPartner && (
                       <div>
-                        <p className="text-sm  dark:text-gray-400" style={{ color: colors.text.muted }}>
+                        <p
+                          className="text-sm  dark:text-gray-400"
+                          style={{ color: colors.text.muted }}
+                        >
                           Courier Partner
                         </p>
-                        <p className="font-medium  dark:text-white" style={{ color: colors.text.primary }}>
+                        <p
+                          className="font-medium  dark:text-white"
+                          style={{ color: colors.text.primary }}
+                        >
                           {orderData.data.trackingInfo.courierPartner}
                         </p>
                       </div>
                     )}
                     {orderData.data.trackingInfo.estimatedDelivery && (
                       <div>
-                        <p className="text-sm  dark:text-gray-400" style={{ color: colors.text.muted }}>
+                        <p
+                          className="text-sm  dark:text-gray-400"
+                          style={{ color: colors.text.muted }}
+                        >
                           Estimated Delivery
                         </p>
-                        <p className="font-medium  dark:text-white" style={{ color: colors.text.primary }}>
+                        <p
+                          className="font-medium  dark:text-white"
+                          style={{ color: colors.text.primary }}
+                        >
                           {formatDate(
                             orderData.data.trackingInfo.estimatedDelivery
                           )}
@@ -446,8 +578,15 @@ const TrackOrderPage: React.FC = () => {
               )}
 
             {/* Items */}
-            <div className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6" style={{ borderColor: colors.border.primary }} style={{ backgroundColor: colors.background.primary }}>
-              <h3 className="text-lg font-semibold  dark:text-white mb-4 flex items-center" style={{ color: colors.text.primary }}>
+            <div
+              className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6"
+              style={{ borderColor: colors.border.primary }}
+              style={{ backgroundColor: colors.background.primary }}
+            >
+              <h3
+                className="text-lg font-semibold  dark:text-white mb-4 flex items-center"
+                style={{ color: colors.text.primary }}
+              >
                 <Package className="h-5 w-5 mr-2" />
                 Order Items
               </h3>
@@ -455,7 +594,8 @@ const TrackOrderPage: React.FC = () => {
                 {orderData.data.items.map((item, index) => (
                   <div
                     key={index}
-                    className="flex items-center space-x-4 p-4 border  dark:border-gray-700 rounded-lg" style={{ borderColor: colors.border.primary }}
+                    className="flex items-center space-x-4 p-4 border  dark:border-gray-700 rounded-lg"
+                    style={{ borderColor: colors.border.primary }}
                   >
                     <div className="flex-shrink-0">
                       {item.productId?.images?.[0]?.url ? (
@@ -465,24 +605,42 @@ const TrackOrderPage: React.FC = () => {
                           className="w-16 h-16 object-cover rounded-lg"
                         />
                       ) : (
-                        <div className="w-16 h-16  dark:bg-gray-700 rounded-lg flex items-center justify-center" style={{ backgroundColor: colors.neutral.gray[200] }}>
-                          <Package className="h-6 w-6" style={{ color: colors.text.muted }} />
+                        <div
+                          className="w-16 h-16  dark:bg-gray-700 rounded-lg flex items-center justify-center"
+                          style={{ backgroundColor: colors.neutral.gray[200] }}
+                        >
+                          <Package
+                            className="h-6 w-6"
+                            style={{ color: colors.text.muted }}
+                          />
                         </div>
                       )}
                     </div>
                     <div className="flex-1">
-                      <h4 className="font-medium  dark:text-white" style={{ color: colors.text.primary }}>
+                      <h4
+                        className="font-medium  dark:text-white"
+                        style={{ color: colors.text.primary }}
+                      >
                         {item.productId?.name || "Product"}
                       </h4>
-                      <p className="text-sm  dark:text-gray-400" style={{ color: colors.text.muted }}>
+                      <p
+                        className="text-sm  dark:text-gray-400"
+                        style={{ color: colors.text.muted }}
+                      >
                         Quantity: {item.quantity}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="font-medium  dark:text-white" style={{ color: colors.text.primary }}>
+                      <p
+                        className="font-medium  dark:text-white"
+                        style={{ color: colors.text.primary }}
+                      >
                         {formatCurrency(item.offerPrice * item.quantity)}
                       </p>
-                      <p className="text-sm  dark:text-gray-400" style={{ color: colors.text.muted }}>
+                      <p
+                        className="text-sm  dark:text-gray-400"
+                        style={{ color: colors.text.muted }}
+                      >
                         {formatCurrency(item.offerPrice)} each
                       </p>
                     </div>
@@ -490,12 +648,21 @@ const TrackOrderPage: React.FC = () => {
                 ))}
               </div>
 
-              <div className="border-t  dark:border-gray-700 mt-4 pt-4" style={{ borderColor: colors.border.primary }}>
+              <div
+                className="border-t  dark:border-gray-700 mt-4 pt-4"
+                style={{ borderColor: colors.border.primary }}
+              >
                 <div className="flex justify-between items-center">
-                  <span className="text-lg font-semibold  dark:text-white" style={{ color: colors.text.primary }}>
+                  <span
+                    className="text-lg font-semibold  dark:text-white"
+                    style={{ color: colors.text.primary }}
+                  >
                     Total
                   </span>
-                  <span className="text-lg font-bold  dark:text-white" style={{ color: colors.text.primary }}>
+                  <span
+                    className="text-lg font-bold  dark:text-white"
+                    style={{ color: colors.text.primary }}
+                  >
                     {formatCurrency(
                       orderData.data.orderSummary.totalOfferPrice
                     )}
@@ -506,50 +673,109 @@ const TrackOrderPage: React.FC = () => {
 
             {/* Invoice and Delivery */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Invoice Section */}
-              {orderData.data.invoice?.invoiceNumber && (
-                <div className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6" style={{ borderColor: colors.border.primary }} style={{ backgroundColor: colors.background.primary }}>
-                  <h3 className="text-lg font-semibold  dark:text-white mb-4 flex items-center" style={{ color: colors.text.primary }}>
-                    <Receipt className="h-5 w-5 mr-2" />
-                    Invoice
-                  </h3>
-                  <div className="space-y-3">
-                    <p className="text-sm  dark:text-gray-400" style={{ color: colors.text.secondary }}>
-                      Invoice #{orderData.data.invoice.invoiceNumber}
-                    </p>
-                    <p className="text-sm  dark:text-gray-400" style={{ color: colors.text.secondary }}>
-                      Generated:{" "}
-                      {formatDate(orderData.data.invoice.generatedAt || "")}
-                    </p>
-                    <div className="flex space-x-2">
-                      <button
-                        onClick={handleViewInvoice}
-                        className="flex-1 px-4 py-2 bg-blue-600  rounded-lg hover:bg-blue-700 flex items-center justify-center" style={{ color: colors.text.inverse }}
+              {/* Invoice/Estimate Section */}
+              {(orderData.data.invoice?.invoiceNumber ||
+                orderData.data.paymentStatus !== "paid") && (
+                <div
+                  className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6"
+                  style={{ borderColor: colors.border.primary }}
+                  style={{ backgroundColor: colors.background.primary }}
+                >
+                  {orderData.data.invoice?.invoiceNumber ? (
+                    <>
+                      <h3
+                        className="text-lg font-semibold  dark:text-white mb-4 flex items-center"
+                        style={{ color: colors.text.primary }}
                       >
-                        <Eye className="h-4 w-4 mr-2" />
-                        View
-                      </button>
-                      <button
-                        onClick={handleDownloadInvoice}
-                        className="flex-1 px-4 py-2 border  dark:border-gray-600  dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center justify-center" style={{ borderColor: colors.border.secondary }} style={{ color: colors.text.secondary }}
+                        <Receipt className="h-5 w-5 mr-2" />
+                        Invoice
+                      </h3>
+                      <div className="space-y-3">
+                        <p
+                          className="text-sm  dark:text-gray-400"
+                          style={{ color: colors.text.secondary }}
+                        >
+                          Invoice #{orderData.data.invoice.invoiceNumber}
+                        </p>
+                        <p
+                          className="text-sm  dark:text-gray-400"
+                          style={{ color: colors.text.secondary }}
+                        >
+                          Generated:{" "}
+                          {formatDate(orderData.data.invoice.generatedAt || "")}
+                        </p>
+                        <div className="flex space-x-2">
+                          <button
+                            onClick={handleViewInvoice}
+                            className="flex-1 px-4 py-2 bg-blue-600  rounded-lg hover:bg-blue-700 flex items-center justify-center"
+                            style={{ color: colors.text.inverse }}
+                          >
+                            <Eye className="h-4 w-4 mr-2" />
+                            View
+                          </button>
+                          <button
+                            onClick={handleDownloadInvoice}
+                            className="flex-1 px-4 py-2 border  dark:border-gray-600  dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center justify-center"
+                            style={{ borderColor: colors.border.secondary }}
+                            style={{ color: colors.text.secondary }}
+                          >
+                            <Download className="h-4 w-4 mr-2" />
+                            Download
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <h3
+                        className="text-lg font-semibold  dark:text-white mb-4 flex items-center"
+                        style={{ color: colors.text.primary }}
                       >
-                        <Download className="h-4 w-4 mr-2" />
-                        Download
-                      </button>
-                    </div>
-                  </div>
+                        <FileText className="h-5 w-5 mr-2" />
+                        Estimate
+                      </h3>
+                      <div className="space-y-3">
+                        <p
+                          className="text-sm  dark:text-gray-400"
+                          style={{ color: colors.text.secondary }}
+                        >
+                          Order placed - Estimate available
+                        </p>
+                        <p className="text-sm text-orange-600">
+                          This will become an invoice once payment is confirmed
+                        </p>
+                        <button
+                          onClick={handleDownloadEstimate}
+                          className="w-full px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 flex items-center justify-center text-white"
+                        >
+                          <Download className="h-4 w-4 mr-2" />
+                          Download Estimate
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 
               {/* Delivery Image Section */}
               {orderData.data.deliveryDetails?.deliveryImage && (
-                <div className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6" style={{ borderColor: colors.border.primary }} style={{ backgroundColor: colors.background.primary }}>
-                  <h3 className="text-lg font-semibold  dark:text-white mb-4 flex items-center" style={{ color: colors.text.primary }}>
+                <div
+                  className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6"
+                  style={{ borderColor: colors.border.primary }}
+                  style={{ backgroundColor: colors.background.primary }}
+                >
+                  <h3
+                    className="text-lg font-semibold  dark:text-white mb-4 flex items-center"
+                    style={{ color: colors.text.primary }}
+                  >
                     <ImageIcon className="h-5 w-5 mr-2" />
                     Delivery Proof
                   </h3>
                   <div className="space-y-3">
-                    <p className="text-sm  dark:text-gray-400" style={{ color: colors.text.secondary }}>
+                    <p
+                      className="text-sm  dark:text-gray-400"
+                      style={{ color: colors.text.secondary }}
+                    >
                       Uploaded:{" "}
                       {formatDate(
                         orderData.data.deliveryDetails
@@ -557,7 +783,10 @@ const TrackOrderPage: React.FC = () => {
                       )}
                     </p>
                     {orderData.data.deliveryDetails.deliveryNotes && (
-                      <p className="text-sm  dark:text-gray-400" style={{ color: colors.text.secondary }}>
+                      <p
+                        className="text-sm  dark:text-gray-400"
+                        style={{ color: colors.text.secondary }}
+                      >
                         Notes: {orderData.data.deliveryDetails.deliveryNotes}
                       </p>
                     )}
@@ -568,7 +797,8 @@ const TrackOrderPage: React.FC = () => {
                           "_blank"
                         )
                       }
-                      className="w-full px-4 py-2 bg-green-600  rounded-lg hover:bg-green-700 flex items-center justify-center" style={{ color: colors.text.inverse }}
+                      className="w-full px-4 py-2 bg-green-600  rounded-lg hover:bg-green-700 flex items-center justify-center"
+                      style={{ color: colors.text.inverse }}
                     >
                       <ImageIcon className="h-4 w-4 mr-2" />
                       View Delivery Image
@@ -579,20 +809,36 @@ const TrackOrderPage: React.FC = () => {
             </div>
 
             {/* Customer Details */}
-            <div className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6" style={{ borderColor: colors.border.primary }} style={{ backgroundColor: colors.background.primary }}>
-              <h3 className="text-lg font-semibold  dark:text-white mb-4 flex items-center" style={{ color: colors.text.primary }}>
+            <div
+              className="dark:bg-gray-800 rounded-lg shadow-sm border  dark:border-gray-700 p-6"
+              style={{ borderColor: colors.border.primary }}
+              style={{ backgroundColor: colors.background.primary }}
+            >
+              <h3
+                className="text-lg font-semibold  dark:text-white mb-4 flex items-center"
+                style={{ color: colors.text.primary }}
+              >
                 <User className="h-5 w-5 mr-2" />
                 Delivery Address
               </h3>
               <div className="space-y-2">
-                <p className="font-medium  dark:text-white" style={{ color: colors.text.primary }}>
+                <p
+                  className="font-medium  dark:text-white"
+                  style={{ color: colors.text.primary }}
+                >
                   {orderData.data.customerDetails.name}
                 </p>
-                <p className="dark:text-gray-400 flex items-center" style={{ color: colors.text.secondary }}>
+                <p
+                  className="dark:text-gray-400 flex items-center"
+                  style={{ color: colors.text.secondary }}
+                >
                   <Phone className="h-4 w-4 mr-2" />
                   {orderData.data.customerDetails.phoneNumber}
                 </p>
-                <p className="dark:text-gray-400 flex items-center" style={{ color: colors.text.secondary }}>
+                <p
+                  className="dark:text-gray-400 flex items-center"
+                  style={{ color: colors.text.secondary }}
+                >
                   <MapPin className="h-4 w-4 mr-2" />
                   {orderData.data.customerDetails.address.street},{" "}
                   {orderData.data.customerDetails.address.district},{" "}
@@ -607,16 +853,23 @@ const TrackOrderPage: React.FC = () => {
         {/* Invoice Modal */}
         {showInvoiceModal && invoiceData && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="dark:bg-gray-800 rounded-lg shadow-xl max-w-4xl w-full max-h-screen overflow-y-auto m-4" style={{ backgroundColor: colors.background.primary }}>
+            <div
+              className="dark:bg-gray-800 rounded-lg shadow-xl max-w-4xl w-full max-h-screen overflow-y-auto m-4"
+              style={{ backgroundColor: colors.background.primary }}
+            >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-2xl font-bold  dark:text-white flex items-center" style={{ color: colors.text.primary }}>
+                  <h2
+                    className="text-2xl font-bold  dark:text-white flex items-center"
+                    style={{ color: colors.text.primary }}
+                  >
                     <Receipt className="h-6 w-6 mr-2" />
                     Invoice #{invoiceData.invoiceNumber}
                   </h2>
                   <button
                     onClick={() => setShowInvoiceModal(false)}
-                    className="hover:text-gray-600 dark:hover:text-gray-300" style={{ color: colors.text.muted }}
+                    className="hover:text-gray-600 dark:hover:text-gray-300"
+                    style={{ color: colors.text.muted }}
                   >
                     <AlertCircle className="h-6 w-6" />
                   </button>
@@ -624,19 +877,34 @@ const TrackOrderPage: React.FC = () => {
 
                 <div className="space-y-6">
                   {/* Invoice Header */}
-                  <div className="border-b  dark:border-gray-700 pb-4" style={{ borderColor: colors.border.primary }}>
+                  <div
+                    className="border-b  dark:border-gray-700 pb-4"
+                    style={{ borderColor: colors.border.primary }}
+                  >
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <h3 className="font-semibold  dark:text-white" style={{ color: colors.text.primary }}>
+                        <h3
+                          className="font-semibold  dark:text-white"
+                          style={{ color: colors.text.primary }}
+                        >
                           Bill To:
                         </h3>
-                        <p className="dark:text-gray-400" style={{ color: colors.text.secondary }}>
+                        <p
+                          className="dark:text-gray-400"
+                          style={{ color: colors.text.secondary }}
+                        >
                           {invoiceData.customerDetails.name}
                         </p>
-                        <p className="dark:text-gray-400" style={{ color: colors.text.secondary }}>
+                        <p
+                          className="dark:text-gray-400"
+                          style={{ color: colors.text.secondary }}
+                        >
                           {invoiceData.customerDetails.phoneNumber}
                         </p>
-                        <p className="dark:text-gray-400" style={{ color: colors.text.secondary }}>
+                        <p
+                          className="dark:text-gray-400"
+                          style={{ color: colors.text.secondary }}
+                        >
                           {invoiceData.customerDetails.address.street},{" "}
                           {invoiceData.customerDetails.address.district},{" "}
                           {invoiceData.customerDetails.address.state} -{" "}
@@ -665,19 +933,39 @@ const TrackOrderPage: React.FC = () => {
 
                   {/* Invoice Items */}
                   <div>
-                    <table className="w-full border-collapse border  dark:border-gray-700" style={{ borderColor: colors.border.primary }}>
+                    <table
+                      className="w-full border-collapse border  dark:border-gray-700"
+                      style={{ borderColor: colors.border.primary }}
+                    >
                       <thead>
-                        <tr className="dark:bg-gray-700" style={{ backgroundColor: colors.background.secondary }}>
-                          <th className="border  dark:border-gray-700 px-4 py-2 text-left" style={{ borderColor: colors.border.primary }}>
+                        <tr
+                          className="dark:bg-gray-700"
+                          style={{
+                            backgroundColor: colors.background.secondary,
+                          }}
+                        >
+                          <th
+                            className="border  dark:border-gray-700 px-4 py-2 text-left"
+                            style={{ borderColor: colors.border.primary }}
+                          >
                             Item
                           </th>
-                          <th className="border  dark:border-gray-700 px-4 py-2 text-center" style={{ borderColor: colors.border.primary }}>
+                          <th
+                            className="border  dark:border-gray-700 px-4 py-2 text-center"
+                            style={{ borderColor: colors.border.primary }}
+                          >
                             Qty
                           </th>
-                          <th className="border  dark:border-gray-700 px-4 py-2 text-right" style={{ borderColor: colors.border.primary }}>
+                          <th
+                            className="border  dark:border-gray-700 px-4 py-2 text-right"
+                            style={{ borderColor: colors.border.primary }}
+                          >
                             Price
                           </th>
-                          <th className="border  dark:border-gray-700 px-4 py-2 text-right" style={{ borderColor: colors.border.primary }}>
+                          <th
+                            className="border  dark:border-gray-700 px-4 py-2 text-right"
+                            style={{ borderColor: colors.border.primary }}
+                          >
                             Total
                           </th>
                         </tr>
@@ -685,16 +973,28 @@ const TrackOrderPage: React.FC = () => {
                       <tbody>
                         {invoiceData.items.map((item: any, index: number) => (
                           <tr key={index}>
-                            <td className="border  dark:border-gray-700 px-4 py-2" style={{ borderColor: colors.border.primary }}>
+                            <td
+                              className="border  dark:border-gray-700 px-4 py-2"
+                              style={{ borderColor: colors.border.primary }}
+                            >
                               {item.productId?.name || "Product"}
                             </td>
-                            <td className="border  dark:border-gray-700 px-4 py-2 text-center" style={{ borderColor: colors.border.primary }}>
+                            <td
+                              className="border  dark:border-gray-700 px-4 py-2 text-center"
+                              style={{ borderColor: colors.border.primary }}
+                            >
                               {item.quantity}
                             </td>
-                            <td className="border  dark:border-gray-700 px-4 py-2 text-right" style={{ borderColor: colors.border.primary }}>
+                            <td
+                              className="border  dark:border-gray-700 px-4 py-2 text-right"
+                              style={{ borderColor: colors.border.primary }}
+                            >
                               {formatCurrency(item.offerPrice)}
                             </td>
-                            <td className="border  dark:border-gray-700 px-4 py-2 text-right" style={{ borderColor: colors.border.primary }}>
+                            <td
+                              className="border  dark:border-gray-700 px-4 py-2 text-right"
+                              style={{ borderColor: colors.border.primary }}
+                            >
                               {formatCurrency(item.offerPrice * item.quantity)}
                             </td>
                           </tr>
@@ -704,7 +1004,10 @@ const TrackOrderPage: React.FC = () => {
                   </div>
 
                   {/* Invoice Total */}
-                  <div className="border-t  dark:border-gray-700 pt-4" style={{ borderColor: colors.border.primary }}>
+                  <div
+                    className="border-t  dark:border-gray-700 pt-4"
+                    style={{ borderColor: colors.border.primary }}
+                  >
                     <div className="flex justify-end">
                       <div className="text-right">
                         <div className="text-lg font-bold">
@@ -720,13 +1023,16 @@ const TrackOrderPage: React.FC = () => {
                   <div className="flex justify-end space-x-4">
                     <button
                       onClick={() => setShowInvoiceModal(false)}
-                      className="px-4 py-2 border  dark:border-gray-600 rounded-lg  dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" style={{ borderColor: colors.border.secondary }} style={{ color: colors.text.secondary }}
+                      className="px-4 py-2 border  dark:border-gray-600 rounded-lg  dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                      style={{ borderColor: colors.border.secondary }}
+                      style={{ color: colors.text.secondary }}
                     >
                       Close
                     </button>
                     <button
                       onClick={handleDownloadInvoice}
-                      className="px-4 py-2 bg-blue-600  rounded-lg hover:bg-blue-700 flex items-center" style={{ color: colors.text.inverse }}
+                      className="px-4 py-2 bg-blue-600  rounded-lg hover:bg-blue-700 flex items-center"
+                      style={{ color: colors.text.inverse }}
                     >
                       <Download className="h-4 w-4 mr-2" />
                       Download

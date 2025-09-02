@@ -189,40 +189,76 @@ export const QuickShoppingViewPage: React.FC = () => {
     setEditingProductId(null);
   };
 
-  // Handle serial number change for categories
+  // Handle serial number change for categories (swap to keep unique)
   const handleCategorySerialChange = (
     categoryId: string,
     newSerial: number
   ) => {
     setEditingCategories((prev) => {
-      const updated = prev.map((cat) =>
-        cat._id === categoryId ? { ...cat, serialNumber: newSerial } : cat
+      const categories = [...prev];
+      const currentIndex = categories.findIndex((c) => c._id === categoryId);
+      if (currentIndex === -1) return prev;
+
+      const oldSerial = categories[currentIndex].serialNumber;
+      const targetIndex = categories.findIndex(
+        (c) => c.serialNumber === newSerial
       );
-      return updated.sort((a, b) => a.serialNumber - b.serialNumber);
+
+      // Assign new serial to current category
+      categories[currentIndex] = {
+        ...categories[currentIndex],
+        serialNumber: newSerial,
+      };
+
+      // If another category had that serial, swap back
+      if (targetIndex !== -1 && categories[targetIndex]._id !== categoryId) {
+        categories[targetIndex] = {
+          ...categories[targetIndex],
+          serialNumber: oldSerial,
+        };
+      }
+
+      return categories.sort((a, b) => a.serialNumber - b.serialNumber);
     });
   };
 
-  // Handle serial number change for products
+  // Handle serial number change for products (swap to keep unique within category)
   const handleProductSerialChange = (
     categoryId: string,
     productId: string,
     newSerial: number
   ) => {
     setEditingCategories((prev) =>
-      prev.map((cat) =>
-        cat._id === categoryId
-          ? {
-              ...cat,
-              products: cat.products
-                .map((prod) =>
-                  prod._id === productId
-                    ? { ...prod, serialNumber: newSerial }
-                    : prod
-                )
-                .sort((a, b) => a.serialNumber - b.serialNumber),
-            }
-          : cat
-      )
+      prev.map((cat) => {
+        if (cat._id !== categoryId) return cat;
+        const products = [...cat.products];
+        const currentIndex = products.findIndex((p) => p._id === productId);
+        if (currentIndex === -1) return cat;
+
+        const oldSerial = products[currentIndex].serialNumber;
+        const targetIndex = products.findIndex(
+          (p) => p.serialNumber === newSerial
+        );
+
+        // Assign new serial to current product
+        products[currentIndex] = {
+          ...products[currentIndex],
+          serialNumber: newSerial,
+        };
+
+        // If another product had that serial, swap
+        if (targetIndex !== -1 && products[targetIndex]._id !== productId) {
+          products[targetIndex] = {
+            ...products[targetIndex],
+            serialNumber: oldSerial,
+          };
+        }
+
+        return {
+          ...cat,
+          products: products.sort((a, b) => a.serialNumber - b.serialNumber),
+        };
+      })
     );
   };
 
@@ -640,28 +676,44 @@ export const QuickShoppingViewPage: React.FC = () => {
                     >
                       {category.products.length} items
                     </span>
-                    {/* {isEditMode ? (
+                    {isEditMode ? (
                       <div className="flex items-center space-x-2">
-                        <label className="text-sm font-medium" style={{ color: colors.text.secondary }}>
+                        <label
+                          className="text-sm font-medium"
+                          style={{ color: colors.text.secondary }}
+                        >
                           Order:
                         </label>
-                        <input
-                          type="number"
+                        <select
                           value={category.serialNumber}
                           onChange={(e) =>
                             handleCategorySerialChange(
                               category._id,
-                              parseInt(e.target.value) || 1
+                              Number(e.target.value)
                             )
                           }
-                          className="w-16 px-2 py-1 text-sm border  rounded   focus:outline-none focus:border-gray-500" 
-                          style={{ 
-                            borderColor: isDark ? colors.dark.border.secondary : colors.border.secondary,
-                            color: isDark ? colors.dark.text.primary : colors.text.primary,
-                            backgroundColor: isDark ? colors.dark.background.primary : colors.background.primary 
+                          className="w-20 px-2 py-1 text-sm border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          style={{
+                            borderColor: isDark
+                              ? colors.dark.border.secondary
+                              : colors.border.secondary,
+                            color: isDark
+                              ? colors.dark.text.primary
+                              : colors.text.primary,
+                            backgroundColor: isDark
+                              ? colors.dark.background.primary
+                              : colors.background.primary,
                           }}
-                          min="1"
-                        />
+                        >
+                          {Array.from(
+                            { length: displayCategories.length },
+                            (_, i) => i + 1
+                          ).map((n) => (
+                            <option key={n} value={n}>
+                              {String(n).padStart(2, "0")}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     ) : (
                       <button
@@ -672,15 +724,19 @@ export const QuickShoppingViewPage: React.FC = () => {
                         }
                         className="flex items-center px-3 py-1 text-xs border rounded hover:bg-gray-50 transition-colors"
                         style={{
-                          borderColor: isDark ? colors.dark.border.primary : colors.border.secondary,
-                          color: isDark ? colors.dark.text.secondary : colors.text.secondary,
+                          borderColor: isDark
+                            ? colors.dark.border.primary
+                            : colors.border.secondary,
+                          color: isDark
+                            ? colors.dark.text.secondary
+                            : colors.text.secondary,
                         }}
                         title="Edit this category's product arrangement"
                       >
                         <Edit3 className="w-3 h-3 mr-1" />
                         Edit Products
                       </button>
-                    )} */}
+                    )}
                   </div>
                 </div>
               </div>
@@ -871,24 +927,31 @@ export const QuickShoppingViewPage: React.FC = () => {
                         </td>
                         {isEditMode && (
                           <td className="px-6 py-4 whitespace-nowrap text-center">
-                            <input
-                              type="number"
+                            <select
                               value={product.serialNumber}
                               onChange={(e) =>
                                 handleProductSerialChange(
                                   category._id,
                                   product._id,
-                                  parseInt(e.target.value) || 1
+                                  Number(e.target.value)
                                 )
                               }
-                              className="w-16 px-2 py-1 text-sm border  rounded   focus:outline-none focus:border-gray-500 text-center"
+                              className="px-2 py-1 text-sm border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                               style={{
                                 borderColor: colors.border.secondary,
                                 color: colors.text.primary,
                                 backgroundColor: colors.background.primary,
                               }}
-                              min="1"
-                            />
+                            >
+                              {Array.from(
+                                { length: category.products.length },
+                                (_, i) => i + 1
+                              ).map((n) => (
+                                <option key={n} value={n}>
+                                  {String(n).padStart(2, "0")}
+                                </option>
+                              ))}
+                            </select>
                           </td>
                         )}
                       </tr>

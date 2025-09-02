@@ -173,10 +173,30 @@ export const QuickShoppingPage: React.FC = () => {
     newSerialNumber: number
   ) => {
     setOrderedCategories((prev) => {
-      const newCategories = prev.map((cat) =>
-        cat._id === categoryId ? { ...cat, serialNumber: newSerialNumber } : cat
+      const categories = [...prev];
+      const currentIndex = categories.findIndex((c) => c._id === categoryId);
+      if (currentIndex === -1) return prev;
+
+      const oldSerial = categories[currentIndex].serialNumber;
+      const targetIndex = categories.findIndex(
+        (c) => c.serialNumber === newSerialNumber
       );
-      return newCategories.sort((a, b) => a.serialNumber - b.serialNumber);
+
+      // Assign new serial to current category
+      categories[currentIndex] = {
+        ...categories[currentIndex],
+        serialNumber: newSerialNumber,
+      };
+
+      // If some other category had that serial, swap it back to oldSerial
+      if (targetIndex !== -1 && categories[targetIndex]._id !== categoryId) {
+        categories[targetIndex] = {
+          ...categories[targetIndex],
+          serialNumber: oldSerial,
+        };
+      }
+
+      return categories.sort((a, b) => a.serialNumber - b.serialNumber);
     });
   };
 
@@ -190,15 +210,32 @@ export const QuickShoppingPage: React.FC = () => {
       return prev.map((category) => {
         if (category._id !== categoryId) return category;
 
-        const newProducts = category.products.map((product) =>
-          product._id === productId
-            ? { ...product, serialNumber: newSerialNumber }
-            : product
+        const products = [...category.products];
+        const currentIndex = products.findIndex((p) => p._id === productId);
+        if (currentIndex === -1) return category;
+
+        const oldSerial = products[currentIndex].serialNumber;
+        const targetIndex = products.findIndex(
+          (p) => p.serialNumber === newSerialNumber
         );
+
+        // Assign new serial to current product
+        products[currentIndex] = {
+          ...products[currentIndex],
+          serialNumber: newSerialNumber,
+        };
+
+        // If some other product had that serial, swap
+        if (targetIndex !== -1 && products[targetIndex]._id !== productId) {
+          products[targetIndex] = {
+            ...products[targetIndex],
+            serialNumber: oldSerial,
+          };
+        }
 
         return {
           ...category,
-          products: newProducts.sort((a, b) => a.serialNumber - b.serialNumber),
+          products: products.sort((a, b) => a.serialNumber - b.serialNumber),
         };
       });
     });
@@ -364,10 +401,16 @@ export const QuickShoppingPage: React.FC = () => {
           <button
             onClick={() => navigate("/quick-shopping-view")}
             className="px-4 py-2 text-sm border rounded hover:opacity-80 transition-colors"
-            style={{ 
-              borderColor: isDark ? colors.dark.border?.secondary || colors.border.secondary : colors.border.secondary,
-              color: isDark ? colors.dark.text.secondary : colors.text.secondary,
-              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'transparent'
+            style={{
+              borderColor: isDark
+                ? colors.dark.border?.secondary || colors.border.secondary
+                : colors.border.secondary,
+              color: isDark
+                ? colors.dark.text.secondary
+                : colors.text.secondary,
+              backgroundColor: isDark
+                ? "rgba(255, 255, 255, 0.05)"
+                : "transparent",
             }}
           >
             <Eye className="w-4 h-4 mr-2 inline" />
@@ -377,10 +420,16 @@ export const QuickShoppingPage: React.FC = () => {
             onClick={handleReset}
             disabled={resetOrderMutation.isPending}
             className="flex items-center px-4 py-2 text-sm border rounded hover:opacity-80 disabled:opacity-50 transition-colors"
-            style={{ 
-              borderColor: isDark ? colors.dark.border?.secondary || colors.border.secondary : colors.border.secondary,
-              color: isDark ? colors.dark.text.secondary : colors.text.secondary,
-              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'transparent'
+            style={{
+              borderColor: isDark
+                ? colors.dark.border?.secondary || colors.border.secondary
+                : colors.border.secondary,
+              color: isDark
+                ? colors.dark.text.secondary
+                : colors.text.secondary,
+              backgroundColor: isDark
+                ? "rgba(255, 255, 255, 0.05)"
+                : "transparent",
             }}
           >
             <RotateCcw className="w-4 h-4 mr-2" />
@@ -390,9 +439,9 @@ export const QuickShoppingPage: React.FC = () => {
             onClick={handleSave}
             disabled={saveOrderMutation.isPending}
             className="flex items-center px-4 py-2 text-sm rounded transition-colors disabled:opacity-50"
-            style={{ 
+            style={{
               color: colors.text.inverse,
-              backgroundColor: colors.primary.medium
+              backgroundColor: colors.primary.medium,
             }}
             onMouseEnter={(e) =>
               !saveOrderMutation.isPending &&
@@ -447,7 +496,9 @@ export const QuickShoppingPage: React.FC = () => {
                   onClick={() => moveCategoryUp(category._id)}
                   disabled={categoryIndex === 0}
                   className="p-1 hover:opacity-70 disabled:opacity-50 transition-opacity"
-                  style={{ color: isDark ? colors.dark.text.muted : colors.text.muted }}
+                  style={{
+                    color: isDark ? colors.dark.text.muted : colors.text.muted,
+                  }}
                 >
                   <ArrowUp className="w-4 h-4" />
                 </button>
@@ -455,23 +506,46 @@ export const QuickShoppingPage: React.FC = () => {
                   onClick={() => moveCategoryDown(category._id)}
                   disabled={categoryIndex === orderedCategories.length - 1}
                   className="p-1 hover:opacity-70 disabled:opacity-50 transition-opacity"
-                  style={{ color: isDark ? colors.dark.text.muted : colors.text.muted }}
+                  style={{
+                    color: isDark ? colors.dark.text.muted : colors.text.muted,
+                  }}
                 >
                   <ArrowDown className="w-4 h-4" />
                 </button>
                 <label
                   className="text-sm font-medium"
-                  style={{ color: isDark ? colors.dark.text.secondary : colors.text.secondary }}
+                  style={{
+                    color: isDark
+                      ? colors.dark.text.secondary
+                      : colors.text.secondary,
+                  }}
                 >
                   Serial No:
                 </label>
-                <SerialNumberInput
+                <select
                   value={category.serialNumber}
-                  onChange={(value) =>
-                    handleCategorySerialChange(category._id, value)
+                  onChange={(e) =>
+                    handleCategorySerialChange(
+                      category._id,
+                      Number(e.target.value)
+                    )
                   }
-                  className="w-16"
-                />
+                  className="px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-20"
+                >
+                  {Array.from(
+                    { length: orderedCategories.length },
+                    (_, i) => i + 1
+                  ).map((n) => {
+                    const isUsed = orderedCategories.some(
+                      (c) => c._id !== category._id && c.serialNumber === n
+                    );
+                    return (
+                      <option key={n} value={n} disabled={isUsed}>
+                        {String(n).padStart(2, "0")}
+                      </option>
+                    );
+                  })}
+                </select>
               </div>
             </div>
 
@@ -480,10 +554,11 @@ export const QuickShoppingPage: React.FC = () => {
                 <div
                   key={product._id}
                   className="rounded-lg p-4"
-                  style={{ 
-                    backgroundColor: isDark 
-                      ? colors.dark.background?.secondary || 'rgba(255, 255, 255, 0.1)' 
-                      : colors.background.secondary 
+                  style={{
+                    backgroundColor: isDark
+                      ? colors.dark.background?.secondary ||
+                        "rgba(255, 255, 255, 0.1)"
+                      : colors.background.secondary,
                   }}
                 >
                   <div className="flex items-start space-x-3">
@@ -497,15 +572,19 @@ export const QuickShoppingPage: React.FC = () => {
                       ) : (
                         <div
                           className="w-16 h-16 rounded-md flex items-center justify-center"
-                          style={{ 
-                            backgroundColor: isDark 
-                              ? 'rgba(255, 255, 255, 0.2)' 
-                              : colors.neutral.gray[200] 
+                          style={{
+                            backgroundColor: isDark
+                              ? "rgba(255, 255, 255, 0.2)"
+                              : colors.neutral.gray[200],
                           }}
                         >
                           <Package
                             className="w-6 h-6"
-                            style={{ color: isDark ? colors.dark.text.muted : colors.text.muted }}
+                            style={{
+                              color: isDark
+                                ? colors.dark.text.muted
+                                : colors.text.muted,
+                            }}
                           />
                         </div>
                       )}
@@ -514,7 +593,11 @@ export const QuickShoppingPage: React.FC = () => {
                       <div className="flex items-center justify-between mb-1">
                         <h4
                           className="text-sm font-medium truncate"
-                          style={{ color: isDark ? colors.dark.text.primary : colors.text.primary }}
+                          style={{
+                            color: isDark
+                              ? colors.dark.text.primary
+                              : colors.text.primary,
+                          }}
                         >
                           {product.name}
                         </h4>
@@ -525,7 +608,11 @@ export const QuickShoppingPage: React.FC = () => {
                             }
                             disabled={productIndex === 0}
                             className="p-0.5 hover:opacity-70 disabled:opacity-50 transition-opacity"
-                            style={{ color: isDark ? colors.dark.text.muted : colors.text.muted }}
+                            style={{
+                              color: isDark
+                                ? colors.dark.text.muted
+                                : colors.text.muted,
+                            }}
                           >
                             <ArrowUp className="w-3 h-3" />
                           </button>
@@ -537,26 +624,49 @@ export const QuickShoppingPage: React.FC = () => {
                               productIndex === category.products.length - 1
                             }
                             className="p-0.5 hover:opacity-70 disabled:opacity-50 transition-opacity"
-                            style={{ color: isDark ? colors.dark.text.muted : colors.text.muted }}
+                            style={{
+                              color: isDark
+                                ? colors.dark.text.muted
+                                : colors.text.muted,
+                            }}
                           >
                             <ArrowDown className="w-3 h-3" />
                           </button>
-                          <SerialNumberInput
+                          <select
                             value={product.serialNumber}
-                            onChange={(value) =>
+                            onChange={(e) =>
                               handleProductSerialChange(
                                 category._id,
                                 product._id,
-                                value
+                                Number(e.target.value)
                               )
                             }
-                            className="w-10 text-xs"
-                          />
+                            className="px-1.5 py-0.5 text-xs border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-14"
+                          >
+                            {Array.from(
+                              { length: category.products.length },
+                              (_, i) => i + 1
+                            ).map((n) => {
+                              const isUsed = category.products.some(
+                                (p) =>
+                                  p._id !== product._id && p.serialNumber === n
+                              );
+                              return (
+                                <option key={n} value={n} disabled={isUsed}>
+                                  {String(n).padStart(2, "0")}
+                                </option>
+                              );
+                            })}
+                          </select>
                         </div>
                       </div>
                       <p
                         className="text-xs mb-1"
-                        style={{ color: isDark ? colors.dark.text.muted : colors.text.muted }}
+                        style={{
+                          color: isDark
+                            ? colors.dark.text.muted
+                            : colors.text.muted,
+                        }}
                       >
                         Code: {product.productCode}
                       </p>
@@ -568,7 +678,11 @@ export const QuickShoppingPage: React.FC = () => {
                         {product.offerPrice && (
                           <span
                             className="text-xs line-through"
-                            style={{ color: isDark ? colors.dark.text.muted : colors.text.muted }}
+                            style={{
+                              color: isDark
+                                ? colors.dark.text.muted
+                                : colors.text.muted,
+                            }}
                           >
                             ${product.price}
                           </span>
