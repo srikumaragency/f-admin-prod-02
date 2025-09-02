@@ -883,34 +883,36 @@ const OrdersPageNew: React.FC = () => {
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
               {orders.map((order) => {
                 // Debug log for payment status
-                console.log(`📋 Order ${order.orderId}: Payment Status = "${order.paymentStatus}"`);
+                console.log(
+                  `📋 Order ${order.orderId}: Payment Status = "${order.paymentStatus}"`
+                );
                 return (
-                <tr
-                  key={order._id}
-                  className="hover:bg-gray-50 dark:hover:bg-gray-700"
-                >
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900 dark:text-white">
-                      #{order.orderId}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900 dark:text-white">
-                      {order.customerDetails.name}
-                    </div>
-                    <div className="text-sm text-gray-500 dark:text-gray-400">
-                      {order.customerDetails.mobile}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm text-gray-900 dark:text-white font-medium">
-                      {order.orderSummary.totalItems} items
-                    </div>
-                    {/* <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  <tr
+                    key={order._id}
+                    className="hover:bg-gray-50 dark:hover:bg-gray-700"
+                  >
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">
+                        #{order.orderId}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm text-gray-900 dark:text-white">
+                        {order.customerDetails.name}
+                      </div>
+                      <div className="text-sm text-gray-500 dark:text-gray-400">
+                        {order.customerDetails.mobile}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm text-gray-900 dark:text-white font-medium">
+                        {order.orderSummary.totalItems} items
+                      </div>
+                      {/* <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                       {order.items.length} unique products
                     </div> */}
-                    {/* Show first few product codes */}
-                    {/* <div className="flex flex-wrap gap-1 mt-1">
+                      {/* Show first few product codes */}
+                      {/* <div className="flex flex-wrap gap-1 mt-1">
                       {order.items.slice(0, 2).map((item, idx) => (
                         <span
                           key={idx}
@@ -932,163 +934,166 @@ const OrdersPageNew: React.FC = () => {
                         </span>
                       )}
                     </div> */}
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm font-bold text-gray-900 dark:text-white">
-                      {formatCurrency(
-                        order.orderSummary.totalWithPackaging ||
-                          order.orderSummary.totalOfferPrice
-                      )}
-                    </div>
-                    {/* {order.orderSummary.totalSavings && (
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm font-bold text-gray-900 dark:text-white">
+                        {formatCurrency(
+                          order.orderSummary.totalWithPackaging ||
+                            order.orderSummary.totalOfferPrice
+                        )}
+                      </div>
+                      {/* {order.orderSummary.totalSavings && (
                       <div className="text-xs text-green-600 dark:text-green-400">
                         Saved: {formatCurrency(order.orderSummary.totalSavings)}
                       </div>
                     )} */}
-                    {order.orderSummary.packagingPrice && (
-                      <div className="text-xs text-gray-500 dark:text-gray-400">
-                        {formatCurrency(order.orderSummary.packagingPrice)}{" "}
-                        packaging
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span
-                      className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getPaymentStatusColor(
-                        order.paymentStatus
-                      )}`}
-                    >
-                      {order.paymentStatus}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span
-                      className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getOrderStatusColor(
-                        order.orderStatus
-                      )}`}
-                    >
-                      {order.orderStatus}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                    {formatDate(order.createdAt)}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex items-center space-x-1 flex-wrap">
-                      <button
-                        onClick={() => handleViewOrder(order)}
-                        className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
-                        title="View Order"
+                      {order.orderSummary.packagingPrice && (
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          {formatCurrency(order.orderSummary.packagingPrice)}{" "}
+                          packaging
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span
+                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getPaymentStatusColor(
+                          order.paymentStatus
+                        )}`}
                       >
-                        <Eye className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => handleEditOrder(order)}
-                        className="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300"
-                        title="Edit Order"
+                        {order.paymentStatus}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span
+                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getOrderStatusColor(
+                          order.orderStatus
+                        )}`}
                       >
-                        <Edit className="h-4 w-4" />
-                      </button>
-
-                      {/* Estimate Actions (for unpaid orders) */}
-                      {order.paymentStatus !== "paid" && (
+                        {order.orderStatus}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                      {formatDate(order.createdAt)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <div className="flex items-center space-x-1 flex-wrap">
                         <button
-                          onClick={() => {
-                            console.log(`🎯 Downloading estimate for order: ${order.orderId}, Payment Status: ${order.paymentStatus}`);
-                            handleDownloadEstimate(order);
-                          }}
-                          className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
-                          title="Download Estimate PDF"
+                          onClick={() => handleViewOrder(order)}
+                          className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+                          title="View Order"
                         >
-                          <FileText className="h-4 w-4" />
+                          <Eye className="h-4 w-4" />
                         </button>
-                      )}
+                        <button
+                          onClick={() => handleEditOrder(order)}
+                          className="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300"
+                          title="Edit Order"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </button>
 
-                      {/* Invoice Actions (for paid orders) */}
-                      {order.paymentStatus === "paid" && (
-                        <>
-                          {order.invoice?.invoiceNumber ? (
-                            <>
-                              <button
-                                onClick={() =>
-                                  handleDownloadInvoice(order, "view")
-                                }
-                                className="text-purple-600 hover:text-purple-900 dark:text-purple-400 dark:hover:text-purple-300"
-                                title="View Invoice (Opens in new tab with print option)"
-                              >
-                                <Receipt className="h-4 w-4" />
-                              </button>
-                              <button
-                                onClick={() =>
-                                  handleDownloadInvoice(order, "download")
-                                }
-                                className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
-                                title="Download Invoice PDF"
-                              >
-                                <Download className="h-4 w-4" />
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              onClick={() => handleGenerateInvoice(order)}
-                              className="text-purple-600 hover:text-purple-900 dark:text-purple-400 dark:hover:text-purple-300"
-                              title="Generate Invoice"
-                            >
-                              <Plus className="h-4 w-4" />
-                            </button>
-                          )}
-                        </>
-                      )}
-
-                      {/* Delivery Image Upload */}
-                      <button
-                        onClick={() => handleUploadDeliveryImage(order)}
-                        className="text-orange-600 hover:text-orange-900 dark:text-orange-400 dark:hover:text-orange-300"
-                        title="Upload Delivery Image"
-                      >
-                        <Upload className="h-4 w-4" />
-                      </button>
-
-                      {/* Delivery Image View */}
-                      {order.deliveryDetails?.deliveryImage && (
-                        <>
+                        {/* Estimate Actions (for unpaid orders) */}
+                        {order.paymentStatus !== "paid" && (
                           <button
-                            onClick={() =>
-                              handleViewImage(
-                                order.deliveryDetails.deliveryImage!
-                              )
-                            }
-                            className="text-teal-600 hover:text-teal-900 dark:text-teal-400 dark:hover:text-teal-300"
-                            title="View Delivery Image"
+                            onClick={() => {
+                              console.log(
+                                `🎯 Downloading estimate for order: ${order.orderId}, Payment Status: ${order.paymentStatus}`
+                              );
+                              handleDownloadEstimate(order);
+                            }}
+                            className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                            title="Download Estimate PDF"
                           >
-                            <ImageIcon className="h-4 w-4" />
-                          </button>
-                        </>
-                      )}
-
-                      {order.paymentStatus === "pending" &&
-                        order.paymentDetails.paymentScreenshot && (
-                          <button
-                            onClick={() => handleQuickApprove(order)}
-                            className="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300"
-                            title="Quick Approve Payment"
-                          >
-                            <CheckCircle className="h-4 w-4" />
+                            <FileText className="h-4 w-4" />
                           </button>
                         )}
-                      {order.paymentStatus === "pending" && (
+
+                        {/* Invoice Actions (for paid orders) */}
+                        {order.paymentStatus === "paid" && (
+                          <>
+                            {order.invoice?.invoiceNumber ? (
+                              <>
+                                <button
+                                  onClick={() =>
+                                    handleDownloadInvoice(order, "view")
+                                  }
+                                  className="text-purple-600 hover:text-purple-900 dark:text-purple-400 dark:hover:text-purple-300"
+                                  title="View Invoice (Opens in new tab with print option)"
+                                >
+                                  <Receipt className="h-4 w-4" />
+                                </button>
+                                <button
+                                  onClick={() =>
+                                    handleDownloadInvoice(order, "download")
+                                  }
+                                  className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
+                                  title="Download Invoice PDF"
+                                >
+                                  <Download className="h-4 w-4" />
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                onClick={() => handleGenerateInvoice(order)}
+                                className="text-purple-600 hover:text-purple-900 dark:text-purple-400 dark:hover:text-purple-300"
+                                title="Generate Invoice"
+                              >
+                                <Plus className="h-4 w-4" />
+                              </button>
+                            )}
+                          </>
+                        )}
+
+                        {/* Delivery Image Upload */}
                         <button
-                          onClick={() => handlePaymentReview(order)}
-                          className="text-yellow-600 hover:text-yellow-900 dark:text-yellow-400 dark:hover:text-yellow-300"
-                          title="Review Payment"
+                          onClick={() => handleUploadDeliveryImage(order)}
+                          className="text-orange-600 hover:text-orange-900 dark:text-orange-400 dark:hover:text-orange-300"
+                          title="Upload Delivery Image"
                         >
-                          <Clock className="h-4 w-4" />
+                          <Upload className="h-4 w-4" />
                         </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+
+                        {/* Delivery Image View */}
+                        {order.deliveryDetails?.deliveryImage && (
+                          <>
+                            <button
+                              onClick={() =>
+                                handleViewImage(
+                                  order.deliveryDetails.deliveryImage!
+                                )
+                              }
+                              className="text-teal-600 hover:text-teal-900 dark:text-teal-400 dark:hover:text-teal-300"
+                              title="View Delivery Image"
+                            >
+                              <ImageIcon className="h-4 w-4" />
+                            </button>
+                          </>
+                        )}
+
+                        {order.paymentStatus === "pending" &&
+                          order.paymentDetails.paymentScreenshot && (
+                            <button
+                              onClick={() => handleQuickApprove(order)}
+                              className="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300"
+                              title="Quick Approve Payment"
+                            >
+                              <CheckCircle className="h-4 w-4" />
+                            </button>
+                          )}
+                        {order.paymentStatus === "pending" && (
+                          <button
+                            onClick={() => handlePaymentReview(order)}
+                            className="text-yellow-600 hover:text-yellow-900 dark:text-yellow-400 dark:hover:text-yellow-300"
+                            title="Review Payment"
+                          >
+                            <Clock className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
